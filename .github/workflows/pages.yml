@@ -1,0 +1,51 @@
+name: Pages
+
+# 中央可复用工作流：品牌站仓库通过 uses: <owner>/static-workflows/.github/workflows/pages.yml@v1 调用
+# 升级此文件并打新 tag（v1 → v2），所有调用方按需切换，互不影响。
+
+on:
+  workflow_call:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+    steps:
+      - name: Checkout site repository
+        uses: actions/checkout@v4
+
+      - name: Checkout central build scripts
+        uses: actions/checkout@v4
+        with:
+          repository: haguo2008/static-workflows
+          ref: v1
+          path: .tb-workflows
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build static output
+        run: node .tb-workflows/scripts/build-static.mjs
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
